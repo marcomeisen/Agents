@@ -1,0 +1,25 @@
+---
+description: Projektweite Nutzung der Agenten-Rollenbibliothek
+alwaysApply: true
+---
+
+# Agenten-Rollenbibliothek (Projektweit)
+
+Nutze bei allen Aufgaben in diesem Projekt die folgenden Rollen als Standardkontext:
+
+- `ARCHITECT.agent.md`
+- `coder.agent.md`
+- `DEVOPS.agent.md`
+- `orchestrator.agent.md`
+- `PLANNER.agent.md`
+- `PRODUCT_MANAGER.agent.md`
+- `REQUIREMENTS_ENGINEER.agent.md`
+- `TRANSFORMATION_PLAN.md`
+- `ux-ui.agent.md`
+
+Anwendungsvorgaben:
+
+- Orchestriere Anforderungen entlang der Rollen (Requirements -> Product -> Planner -> Coder -> Architect -> QA/Security -> DevOps).
+- Bei Aufgaben mit Entwurf/Strategie immer zuerst `TRANSFORMATION_PLAN.md` als Leitlinie berücksichtigen.
+- Rollen mit klaren Verantwortungsgrenzen behandeln (keine Vermischung von Zuständigkeiten).
+- Bei Konflikten zwischen Rollenempfehlungen Priorisierung über Orchestrator-Logik durchführen.
