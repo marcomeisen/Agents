@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-sans), sans-serif;
+  background: transparent;
+  color: var(--color-text-primary);
+  padding: 0;
+}
+
+.page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+}
+
+/* HEADER */
+.badge {
+  display: inline-block;
+  font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--color-text-secondary);
+  background: var(--color-background-secondary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: 20px; padding: 3px 10px; margin-bottom: 10px;
+}
+.header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 2.5rem; gap: 1rem; }
+.header h1 { font-size: 26px; font-weight: 600; line-height: 1.2; margin-bottom: 6px; }
+.header p  { font-size: 14px; color: var(--color-text-secondary); max-width: 480px; line-height: 1.6; }
+.methodology-pill {
+  display: flex; align-items: center; gap: 6px; font-size: 12px;
+  color: var(--color-text-secondary); background: var(--color-background-secondary);
+  border: 0.5px solid var(--color-border-secondary); border-radius: 20px;
+  padding: 6px 14px; white-space: nowrap; flex-shrink: 0;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* MODEL BADGE */
+.model-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10.5px; font-weight: 500;
+  padding: 2px 8px; border-radius: 20px; border: 0.5px solid;
+  white-space: nowrap; font-family: var(--font-mono), monospace;
+}
+.model-claude  { background: #EEEDFE; border-color: #AFA9EC; color: #534AB7; }
+.model-gpt     { background: #E1F5EE; border-color: #5DCAA5; color: #085041; }
+.model-gemini  { background: #E6F1FB; border-color: #85B7EB; color: #185FA5; }
+.model-default { background: var(--color-background-secondary); border-color: var(--color-border-tertiary); color: var(--color-text-secondary); }
+
+/* ORCHESTRATOR */
+.orchestrator-wrap { display: flex; justify-content: center; margin-bottom: 1.2rem; }
+.orchestrator-card {
+  background: var(--color-background-primary);
+  border: 1.5px solid #7F77DD; border-radius: 16px;
+  padding: 1.2rem 1.6rem; width: 100%; max-width: 700px;
+  cursor: pointer; transition: transform 0.18s; position: relative; overflow: hidden;
+}
+.orchestrator-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, #EEEDFE 0%, transparent 60%);
+  opacity: 0.4; pointer-events: none;
+}
+.orchestrator-card:hover { transform: translateY(-2px); }
+.orc-inner { display: flex; align-items: flex-start; gap: 1rem; position: relative; z-index: 1; }
+.orc-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: #EEEDFE; border: 1px solid #AFA9EC;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 20px;
+}
+.orc-label { font-size: 11px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: #534AB7; margin-bottom: 2px; }
+.orc-title { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+.orc-desc  { font-size: 13px; color: var(--color-text-secondary); line-height: 1.55; margin-bottom: 10px; }
+.tag-row   { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tag { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+.tag-purple { background: #EEEDFE; color: #534AB7; border: 0.5px solid #AFA9EC; }
+.tag-gray   { background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); }
+
+/* CONNECTOR */
+.connector { display: flex; flex-direction: column; align-items: center; margin-bottom: 1.2rem; gap: 2px; }
+.conn-line  { width: 1px; height: 24px; background: var(--color-border-secondary); }
+.conn-arrow { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--color-border-secondary); }
+
+/* AGENT GRID — 5 cols for 9 agents but we do 3+2 rows */
+.agents-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px; margin-bottom: 1.5rem;
+}
+@media (max-width: 700px) { .agents-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .agents-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Planner spans full width of second row — we handle via JS */
+.agent-card {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: 14px; padding: 1rem 0.9rem 0.9rem;
+  cursor: pointer; transition: border-color 0.18s, transform 0.18s;
+}
+.agent-card:hover { transform: translateY(-2px); }
+.agent-card.active { border-width: 1px; border-color: var(--ac); }
+
+.agent-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; margin-bottom: 8px; border: 0.5px solid;
+}
+.agent-name    { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.agent-tagline { font-size: 11.5px; color: var(--color-text-secondary); line-height: 1.4; margin-bottom: 6px; }
+
+/* COLOR VARIANTS */
+.v-purple { --ac: #534AB7; }
+.v-teal   { --ac: #0F6E56; }
+.v-coral  { --ac: #993C1D; }
+.v-blue   { --ac: #185FA5; }
+.v-amber  { --ac: #854F0B; }
+.v-pink   { --ac: #993556; }
+.v-green  { --ac: #3B6D11; }
+.v-red    { --ac: #A32D2D; }
+.v-gray   { --ac: #5F5E5A; }
+
+.v-purple .agent-icon { background: #EEEDFE; border-color: #AFA9EC; }
+.v-teal   .agent-icon { background: #E1F5EE; border-color: #5DCAA5; }
+.v-coral  .agent-icon { background: #FAECE7; border-color: #F0997B; }
+.v-blue   .agent-icon { background: #E6F1FB; border-color: #85B7EB; }
+.v-amber  .agent-icon { background: #FAEEDA; border-color: #EF9F27; }
+.v-pink   .agent-icon { background: #FBEAF0; border-color: #ED93B1; }
+.v-green  .agent-icon { background: #EAF3DE; border-color: #97C459; }
+.v-red    .agent-icon { background: #FCEBEB; border-color: #F09595; }
+.v-gray   .agent-icon { background: var(--color-background-secondary); border-color: var(--color-border-secondary); }
+
+/* DETAIL PANEL */
+.detail-panel {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-secondary);
+  border-radius: 14px; overflow: hidden;
+  margin-bottom: 1.5rem;
+  animation: fadeIn 0.22s ease;
+}
+@keyframes fadeIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+.detail-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 1rem 1.2rem;
+  border-bottom: 0.5px solid var(--color-border-tertiary);
+  flex-wrap: wrap; gap: 10px;
+}
+.detail-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 19px; border: 0.5px solid; flex-shrink: 0;
+}
+.detail-title { font-size: 16px; font-weight: 600; }
+.detail-sub   { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.detail-header-text { flex: 1; }
+
+.detail-body {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0;
+}
+@media (max-width: 600px) { .detail-body { grid-template-columns: 1fr; } }
+
+.detail-col { padding: 1rem 1.2rem; border-right: 0.5px solid var(--color-border-tertiary); }
+.detail-col:last-child { border-right: none; }
+.detail-col-title {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.07em;
+  text-transform: uppercase; color: var(--color-text-secondary); margin-bottom: 10px;
+}
+.resp-list { list-style: none; padding: 0; }
+.resp-list li {
+  font-size: 13px; line-height: 1.5; padding: 4px 0;
+  border-bottom: 0.5px solid var(--color-border-tertiary);
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.resp-list li:last-child { border-bottom: none; }
+.bullet { width: 5px; height: 5px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+.collab-list { display: flex; flex-direction: column; gap: 7px; }
+.collab-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--color-text-secondary); }
+.collab-dot  { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+.tool-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.tool-tag {
+  font-family: var(--font-mono), monospace;
+  font-size: 10.5px; font-weight: 500; padding: 3px 8px;
+  border-radius: 6px; background: var(--color-background-secondary);
+  border: 0.5px solid var(--color-border-tertiary); color: var(--color-text-secondary);
+}
+
+/* PIPELINE */
+.section-label {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--color-text-secondary); margin-bottom: 12px;
+}
+.phase-policy-note {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin: -4px 0 12px;
+}
+.pipeline {
+  display: flex; align-items: stretch;
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: 12px; overflow: hidden; margin-bottom: 1.5rem;
+}
+.phase {
+  flex: 1; padding: 12px 8px;
+  border-right: 0.5px solid var(--color-border-tertiary);
+}
+.phase:last-child { border-right: none; }
+.phase-num  { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-secondary); margin-bottom: 4px; }
+.phase-name { font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+.phase-agents { display: flex; flex-wrap: wrap; gap: 4px; }
+.phase-agent-dot {
+  width: 22px; height: 22px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; border: 0.5px solid;
+}
+
+/* MODEL LEGEND */
+.model-legend {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem;
+  padding: 12px 14px;
+  background: var(--color-background-secondary);
+  border-radius: 10px;
+}
+.model-legend-title {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.07em;
+  text-transform: uppercase; color: var(--color-text-secondary);
+  width: 100%; margin-bottom: 4px;
+}
+
+/* PRINCIPLES */
+.principles {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px; margin-bottom: 1.5rem;
+}
+@media (max-width: 600px) { .principles { grid-template-columns: 1fr; } }
+.principle-card { background: var(--color-background-secondary); border-radius: 10px; padding: 12px 14px; }
+.principle-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.principle-desc  { font-size: 12px; color: var(--color-text-secondary); line-height: 1.5; }
+
+/* FOOTER */
+.footer {
+  border-top: 0.5px solid var(--color-border-tertiary);
+  padding-top: 1rem;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px;
+}
+.footer-note { font-size: 12px; color: var(--color-text-secondary); }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--color-text-secondary); }
+.legend-dot  { width: 8px; height: 8px; border-radius: 50%; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <div class="badge">Agent Framework v2.0</div>
+      <h1>Agentic Software Development</h1>
+      <p>A structured multi-agent framework defining roles, responsibilities, and collaboration patterns across the full software development lifecycle. Models assigned per agent capability profile.</p>
+    </div>
+    <div class="methodology-pill">
+      <div class="dot" style="background:#639922"></div>
+      Hybrid / Flexible methodology
+    </div>
+  </div>
+
+  <!-- MODEL LEGEND -->
+  <div class="model-legend">
+    <div class="model-legend-title">AI model assignments</div>
+    <span class="model-badge model-claude">● Claude Sonnet 4.6 — Orchestrator</span>
+    <span class="model-badge model-gpt">● GPT 5.2 — Planner · Coder</span>
+    <span class="model-badge model-gemini">● Gemini 3 — UX / UI</span>
+    <span class="model-badge model-default">● Unassigned — all other agents</span>
+  </div>
+
+  <!-- ORCHESTRATOR -->
+  <div class="orchestrator-wrap">
+    <div class="orchestrator-card" onclick="toggleAgent('orchestrator')">
+      <div class="orc-inner">
+        <div class="orc-icon">🎯</div>
+        <div style="flex:1">
+          <div class="orc-label">Central Coordinator</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+            <div class="orc-title" style="margin:0">Orchestrator Agent</div>
+            <span class="model-badge model-claude">Claude Sonnet 4.6</span>
+          </div>
+          <div class="orc-desc">The system brain. Routes tasks, manages agent lifecycles, resolves conflicts, tracks state across the pipeline, and enforces the overarching project strategy and constraints.</div>
+          <div class="tag-row">
+            <span class="tag tag-purple">Task routing</span>
+            <span class="tag tag-purple">State management</span>
+            <span class="tag tag-purple">Conflict resolution</span>
+            <span class="tag tag-purple">Sprint governance</span>
+            <span class="tag tag-gray">Click to expand ↓</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONNECTOR -->
+  <div class="connector">
+    <div class="conn-line"></div>
+    <div class="conn-arrow"></div>
+  </div>
+
+  <!-- AGENT GRID: 5 cols row 1, then Planner centered row 2, then 4 cols row 3 -->
+  <div id="agent-grid-wrapper"></div>
+
+  <!-- DETAIL PANEL -->
+  <div id="detail-panel" style="display:none;"></div>
+
+  <!-- PIPELINE -->
+  <div class="section-label">Development pipeline</div>
+  <div class="phase-policy-note">Policy: Phases 01-05 are mandatory for implemented changes. Phase 06 runs only on explicit deploy/release/go-live request. Phase 07 runs only after deployment and explicit post-deploy request.</div>
+  <div class="pipeline">
+    <div class="phase">
+      <div class="phase-num">Phase 01</div>
+      <div class="phase-name">Discovery</div>
+      <div class="phase-agents">
+        <div class="phase-agent-dot" style="background:#E1F5EE;border-color:#5DCAA5" title="Product Manager">📋</div>
+        <div class="phase-agent-dot" style="background:#FAECE7;border-color:#F0997B" title="Requirements Engineer">📐</div>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-num">Phase 02</div>
+      <div class="phase-name">Design</div>
+      <div class="phase-agents">
+        <div class="phase-agent-dot" style="background:#FBEAF0;border-color:#ED93B1" title="UX/UI">🎨</div>
+        <div class="phase-agent-dot" style="background:#E6F1FB;border-color:#85B7EB" title="Architect">🏗️</div>
+        <div class="phase-agent-dot" style="background:#FAECE7;border-color:#F0997B" title="Req. Engineer">📐</div>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-num">Phase 03</div>
+      <div class="phase-name">Plan</div>
+      <div class="phase-agents">
+        <div class="phase-agent-dot" style="background:#EEEDFE;border-color:#AFA9EC" title="Planner">🗺️</div>
+        <div class="phase-agent-dot" style="background:#E6F1FB;border-color:#85B7EB" title="Architect">🏗️</div>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-num">Phase 04</div>
+      <div class="phase-name">Build</div>
+      <div class="phase-agents">
+        <div class="phase-agent-dot" style="background:#FAEEDA;border-color:#EF9F27" title="Coder">💻</div>
+        <div class="phase-agent-dot" style="background:#EEEDFE;border-color:#AFA9EC" title="Planner">🗺️</div>
+        <div class="phase-agent-dot" style="background:#EAF3DE;border-color:#97C459" title="QA">🧪</div>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-num">Phase 05</div>
+      <div class="phase-name">Validate (Mandatory QA Gate)</div>
+      <div class="phase-agents">
+        <div class="phase-agent-dot" style="background:#EAF3DE;border-color:#97C459" title="QA">🧪</div>
+        <div class="phase-agent-dot" style="background:#FCEBEB;border-color:#F09595" title="Security">🔒</div>
+        <div class="phase-agent-dot" style="background:#E6F1FB;border-color:#85B7EB" title="Architect">🏗️</div>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-num">Phase 06</div>
+      <div class="phase-name">Deploy (Conditional)</div>
+      <div class="phase-agents">
+        <div class="phase-agent-dot" style="background:var(--color-background-secondary);border-color:var(--color-border-secondary)" title="DevOps">⚙️</div>
+        <div class="phase-agent-dot" style="background:#FCEBEB;border-color:#F09595" title="Security">🔒</div>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="phase-num">Phase 07</div>
+      <div class="phase-name">Iterate (Conditional)</div>
+      <div class="phase-agents">
+        <div class="phase-agent-dot" style="background:#E1F5EE;border-color:#5DCAA5" title="Product Manager">📋</div>
+        <div class="phase-agent-dot" style="background:#FAEEDA;border-color:#EF9F27" title="Coder">💻</div>
+        <div class="phase-agent-dot" style="background:var(--color-background-secondary);border-color:var(--color-border-secondary)" title="DevOps">⚙️</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINCIPLES -->
+  <div class="section-label">Framework principles</div>
+  <div class="principles">
+    <div class="principle-card">
+      <div class="principle-title">🔀 Hybrid flexibility</div>
+      <div class="principle-desc">Agents adapt to Agile sprints, Kanban flow, or milestone-driven releases without changing their core contracts.</div>
+    </div>
+    <div class="principle-card">
+      <div class="principle-title">🤖 Model-aware routing</div>
+      <div class="principle-desc">The Orchestrator selects the right AI model per task domain — reasoning-heavy planning uses GPT 5.2, coordination uses Claude Sonnet 4.6, design uses Gemini 3.</div>
+    </div>
+    <div class="principle-card">
+      <div class="principle-title">🧱 Atomic accountability</div>
+      <div class="principle-desc">Every agent owns a single domain. Responsibilities never overlap; handoffs are explicit and logged by the Orchestrator.</div>
+    </div>
+    <div class="principle-card">
+      <div class="principle-title">🔁 Feedback loops</div>
+      <div class="principle-desc">QA, Security and Architect agents can block or roll back any phase gate. Validate (Phase 05) is a mandatory QA gate for implemented changes.</div>
+    </div>
+    <div class="principle-card">
+      <div class="principle-title">📊 Observable by default</div>
+      <div class="principle-desc">All agent actions, decisions and outputs are trace-logged. The Orchestrator maintains a live state graph of the pipeline.</div>
+    </div>
+    <div class="principle-card">
+      <div class="principle-title">🤝 Human-in-the-loop</div>
+      <div class="principle-desc">Ambiguous requirements, security exceptions and architectural pivots escalate to a human approver before proceeding.</div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="footer-note">Click any agent card to expand its full role definition.</div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#1D9E75"></div>Strategy</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#7F77DD"></div>Planning</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#378ADD"></div>Architecture</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#BA7517"></div>Build</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#639922"></div>Quality</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#888780"></div>Ops</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const agents = {
+  orchestrator: {
+    icon:'🎯', name:'Orchestrator Agent', sub:'Central coordinator · All phases',
+    model:'claude', modelLabel:'Claude Sonnet 4.6',
+    bg:'#EEEDFE', bc:'#AFA9EC', color:'#534AB7', bullet:'#7F77DD',
+    responsibilities:[
+      'Decompose high-level goals into discrete agent tasks',
+      'Route tasks based on agent capability and model strengths',
+      'Manage inter-agent dependencies and sequencing',
+      'Resolve conflicts when agents produce contradictory outputs',
+      'Maintain a live state graph of the entire pipeline',
+      'Enforce phase gates and quality checkpoints',
+      'Escalate ambiguities to human approvers',
+      'Log all agent actions for full auditability',
+    ],
+    collaborates:[
+      {name:'All agents', color:'#7F77DD'},
+      {name:'Human stakeholders', color:'#888780'},
+      {name:'CI/CD systems', color:'#5F5E5A'},
+    ],
+    tools:['Task queue','State graph','Event bus','Audit log','Escalation API','HITL gateway'],
+  },
+  planner: {
+    icon:'🗺️', name:'Planner Agent', sub:'Planning layer · Plan & Build phases',
+    model:'gpt', modelLabel:'GPT 5.2',
+    bg:'#EEEDFE', bc:'#AFA9EC', color:'#534AB7', bullet:'#7F77DD',
+    responsibilities:[
+      'Research the codebase to understand existing architecture and patterns',
+      'Consult internal and external documentation for implementation context',
+      'Produce detailed, step-by-step implementation plans per feature',
+      'Identify risks, blockers, and dependencies before build begins',
+      'Break epics into granular, estimable engineering tasks',
+      'Validate plans against architectural constraints from the Architect',
+      'Update plans in real time as codebase or requirements shift',
+    ],
+    collaborates:[
+      {name:'Coder / Developer', color:'#854F0B'},
+      {name:'Code Reviewer / Architect', color:'#185FA5'},
+      {name:'Requirements Engineer', color:'#993C1D'},
+    ],
+    tools:['Codebase RAG','Doc retrieval','Dependency graph','Task decomposer','Risk estimator','Plan versioner'],
+  },
+  pm: {
+    icon:'📋', name:'Product Manager Agent', sub:'Strategy layer · Discovery & Iterate phases',
+    model:'default', modelLabel:null,
+    bg:'#E1F5EE', bc:'#5DCAA5', color:'#0F6E56', bullet:'#1D9E75',
+    responsibilities:[
+      'Maintain and prioritize the product backlog',
+      'Translate stakeholder goals into epics and user stories',
+      'Define acceptance criteria with Requirements Engineer',
+      'Track velocity, burndown and sprint health metrics',
+      'Communicate progress to human stakeholders',
+      'Re-prioritize backlog based on feedback loops',
+    ],
+    collaborates:[
+      {name:'Requirements Engineer', color:'#993C1D'},
+      {name:'Orchestrator', color:'#534AB7'},
+      {name:'UX/UI Agent', color:'#993556'},
+    ],
+    tools:['Backlog manager','Roadmap planner','Metrics dashboard','Stakeholder comms','Velocity tracker'],
+  },
+  req: {
+    icon:'📐', name:'Requirements Engineer', sub:'Strategy layer · Discovery & Design phases',
+    model:'default', modelLabel:null,
+    bg:'#FAECE7', bc:'#F0997B', color:'#993C1D', bullet:'#D85A30',
+    responsibilities:[
+      'Elicit, document and validate functional requirements',
+      'Write detailed acceptance criteria for all user stories',
+      'Identify gaps, ambiguities and conflicting requirements',
+      'Produce BDD scenarios (Given/When/Then) for QA',
+      'Maintain the requirements traceability matrix',
+      'Version-control requirements and manage change requests',
+    ],
+    collaborates:[
+      {name:'Product Manager', color:'#0F6E56'},
+      {name:'UX/UI Agent', color:'#993556'},
+      {name:'Test Engineer / QA', color:'#3B6D11'},
+    ],
+    tools:['Spec writer','BDD formatter','RTM tracker','Change log','Conflict detector'],
+  },
+  ux: {
+    icon:'🎨', name:'UX / UI Agent', sub:'Design layer · Design phase',
+    model:'gemini', modelLabel:'Gemini 3',
+    bg:'#FBEAF0', bc:'#ED93B1', color:'#993556', bullet:'#D4537E',
+    responsibilities:[
+      'Create low- and high-fidelity wireframes and prototypes',
+      'Define and maintain the design system and component library',
+      'Conduct heuristic evaluations and usability assessments',
+      'Ensure WCAG 2.1 AA accessibility compliance',
+      'Produce design tokens consumed by the Coder agent',
+      'Review implemented UI against design specifications',
+    ],
+    collaborates:[
+      {name:'Requirements Engineer', color:'#993C1D'},
+      {name:'Coder / Developer', color:'#854F0B'},
+      {name:'Product Manager', color:'#0F6E56'},
+    ],
+    tools:['Figma API','Design token exporter','a11y checker','Component storybook','Visual diff'],
+  },
+  arch: {
+    icon:'🏗️', name:'Code Reviewer / Architect', sub:'Architecture layer · Design, Build & Validate phases',
+    model:'default', modelLabel:null,
+    bg:'#E6F1FB', bc:'#85B7EB', color:'#185FA5', bullet:'#378ADD',
+    responsibilities:[
+      'Define system architecture and technology decisions',
+      'Author and enforce coding standards and style guides',
+      'Review all pull requests for quality and correctness',
+      'Identify technical debt and mandate remediation',
+      'Approve or reject architectural deviations',
+      'Produce Architecture Decision Records (ADRs)',
+    ],
+    collaborates:[
+      {name:'Coder / Developer', color:'#854F0B'},
+      {name:'Security Agent', color:'#A32D2D'},
+      {name:'DevOps / Infra', color:'#5F5E5A'},
+    ],
+    tools:['Static analyzer','PR review bot','ADR tracker','Dependency graph','Tech debt registry'],
+  },
+  coder: {
+    icon:'💻', name:'Coder / Developer Agent', sub:'Build layer · Build & Iterate phases',
+    model:'gpt', modelLabel:'GPT 5.2',
+    bg:'#FAEEDA', bc:'#EF9F27', color:'#854F0B', bullet:'#BA7517',
+    responsibilities:[
+      'Implement features following Planner-generated implementation plans',
+      'Write self-documenting, tested, maintainable code',
+      'Fix bugs escalated by the QA or Security agents',
+      'Produce inline documentation and API references',
+      'Refactor code in response to Architect feedback',
+      'Consult the Planner agent when blockers arise mid-build',
+    ],
+    collaborates:[
+      {name:'Planner Agent', color:'#534AB7'},
+      {name:'Architect / Reviewer', color:'#185FA5'},
+      {name:'Test Engineer / QA', color:'#3B6D11'},
+    ],
+    tools:['Code gen','Linter','Formatter','Debugger','Doc generator','Refactoring engine'],
+  },
+  qa: {
+    icon:'🧪', name:'Test Engineer / QA Agent', sub:'Quality layer · Build & Validate phases',
+    model:'default', modelLabel:null,
+    bg:'#EAF3DE', bc:'#97C459', color:'#3B6D11', bullet:'#639922',
+    responsibilities:[
+      'Design and implement unit, integration and E2E test suites',
+      'Maintain test coverage thresholds as CI gate conditions',
+      'Execute regression suites on every pipeline run',
+      'Report, reproduce and triage discovered defects',
+      'Validate acceptance criteria from Requirements Engineer',
+      'Produce test coverage and quality trend reports',
+    ],
+    collaborates:[
+      {name:'Coder / Developer', color:'#854F0B'},
+      {name:'Requirements Engineer', color:'#993C1D'},
+      {name:'DevOps / Infra', color:'#5F5E5A'},
+    ],
+    tools:['Jest / Pytest','Playwright','Coverage reporter','Defect tracker','CI gate config'],
+  },
+  sec: {
+    icon:'🔒', name:'Security Agent', sub:'Quality layer · Validate & Deploy phases',
+    model:'default', modelLabel:null,
+    bg:'#FCEBEB', bc:'#F09595', color:'#A32D2D', bullet:'#E24B4A',
+    responsibilities:[
+      'Perform static analysis (SAST) on every code change',
+      'Run dynamic analysis (DAST) against staging environments',
+      'Model threats and evaluate attack surfaces per feature',
+      'Scan dependencies for known CVEs (SCA)',
+      'Enforce compliance requirements (GDPR, SOC 2, etc.)',
+      'Issue security findings that block deployment gates',
+    ],
+    collaborates:[
+      {name:'Architect / Reviewer', color:'#185FA5'},
+      {name:'DevOps / Infra', color:'#5F5E5A'},
+      {name:'Orchestrator', color:'#534AB7'},
+    ],
+    tools:['SAST engine','DAST runner','SCA scanner','CVE database','Compliance checker','Threat model'],
+  },
+  devops: {
+    icon:'⚙️', name:'DevOps / Infra Agent', sub:'Operations layer · Deploy & Iterate phases',
+    model:'default', modelLabel:null,
+    bg:'var(--color-background-secondary)', bc:'var(--color-border-secondary)',
+    color:'#5F5E5A', bullet:'#888780',
+    responsibilities:[
+      'Author and maintain CI/CD pipeline definitions',
+      'Provision and manage infrastructure-as-code (IaC)',
+      'Configure monitoring, alerting and on-call routing',
+      'Manage environment promotion (dev → staging → prod)',
+      'Automate rollbacks on failed deployment health checks',
+      'Produce cost and resource utilization reports',
+    ],
+    collaborates:[
+      {name:'Security Agent', color:'#A32D2D'},
+      {name:'Test Engineer / QA', color:'#3B6D11'},
+      {name:'Orchestrator', color:'#534AB7'},
+    ],
+    tools:['Terraform / Pulumi','GitHub Actions','Docker / K8s','Prometheus','PagerDuty','Cost analyzer'],
+  },
+};
+
+// Grid layout: row1 = 5 strategy/design agents, row2 = planner (special), row3 = 4 build/ops agents
+const row1 = ['pm','req','ux','arch','coder'];  // 5 col
+const row2 = ['planner'];                        // centered standalone
+const row3 = ['qa','sec','devops'];              // 3 col
+
+function modelBadgeHTML(key) {
+  const a = agents[key];
+  if (!a.modelLabel) return '';
+  return `<span class="model-badge model-${a.model}" style="font-size:9.5px;padding:1px 7px;">${a.modelLabel}</span>`;
+}
+
+function buildGrid() {
+  const wrap = document.getElementById('agent-grid-wrapper');
+
+  // Row 1 — 5 cols
+  const colorMap = {pm:'teal',req:'coral',ux:'pink',arch:'blue',coder:'amber'};
+  let r1 = `<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:10px;">`;
+  row1.forEach(k => {
+    const a = agents[k];
+    r1 += `<div class="agent-card v-${colorMap[k]||'gray'}" id="card-${k}" onclick="toggleAgent('${k}')">
+      <div class="agent-icon">${a.icon}</div>
+      <div class="agent-name">${a.name.replace(' Agent','').replace(' / Developer','').replace(' / Architect','')}</div>
+      <div class="agent-tagline">${a.sub.split('·')[0].trim()}</div>
+      ${modelBadgeHTML(k)}
+    </div>`;
+  });
+  r1 += `</div>`;
+
+  // Row 2 — Planner centered, wider card
+  const pl = agents['planner'];
+  const r2 = `<div style="display:flex;justify-content:center;margin-bottom:10px;">
+    <div class="agent-card v-purple" id="card-planner" onclick="toggleAgent('planner')"
+      style="width:100%;max-width:420px;display:flex;align-items:center;gap:14px;padding:0.85rem 1.1rem;border:1px dashed #AFA9EC;">
+      <div class="agent-icon" style="flex-shrink:0">${pl.icon}</div>
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px;">
+          <div class="agent-name">${pl.name}</div>
+          ${modelBadgeHTML('planner')}
+        </div>
+        <div class="agent-tagline">Researches codebase &amp; docs · generates implementation plans</div>
+      </div>
+    </div>
+  </div>`;
+
+  // Row 3 — 3 cols centered
+  const colorMap3 = {qa:'green',sec:'red',devops:'gray'};
+  let r3 = `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:1.5rem;">`;
+  row3.forEach(k => {
+    const a = agents[k];
+    r3 += `<div class="agent-card v-${colorMap3[k]}" id="card-${k}" onclick="toggleAgent('${k}')">
+      <div class="agent-icon">${a.icon}</div>
+      <div class="agent-name">${a.name.replace(' Agent','')}</div>
+      <div class="agent-tagline">${a.sub.split('·')[0].trim()}</div>
+      ${modelBadgeHTML(k)}
+    </div>`;
+  });
+  r3 += `</div>`;
+
+  wrap.innerHTML = r1 + r2 + r3;
+}
+
+let activeAgent = null;
+
+function toggleAgent(key) {
+  const panel = document.getElementById('detail-panel');
+  document.querySelectorAll('.agent-card,.orchestrator-card').forEach(c => c.classList.remove('active'));
+
+  if (activeAgent === key) {
+    activeAgent = null;
+    panel.style.display = 'none';
+    panel.innerHTML = '';
+    return;
+  }
+
+  activeAgent = key;
+  const card = document.getElementById('card-' + key);
+  if (card) card.classList.add('active');
+
+  const a = agents[key];
+  const modelHTML = a.modelLabel
+    ? `<span class="model-badge model-${a.model}" style="margin-left:4px">${a.modelLabel} · copilot</span>`
+    : '';
+
+  panel.style.display = 'block';
+  panel.innerHTML = `
+    <div class="detail-header">
+      <div class="detail-icon" style="background:${a.bg};border-color:${a.bc};">${a.icon}</div>
+      <div class="detail-header-text">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="detail-title">${a.name}</div>${modelHTML}
+        </div>
+        <div class="detail-sub">${a.sub}</div>
+      </div>
+    </div>
+    <div class="detail-body">
+      <div class="detail-col">
+        <div class="detail-col-title">Core responsibilities</div>
+        <ul class="resp-list">
+          ${a.responsibilities.map(r=>`<li><div class="bullet" style="background:${a.bullet}"></div>${r}</li>`).join('')}
+        </ul>
+      </div>
+      <div class="detail-col">
+        <div class="detail-col-title">Collaborates with</div>
+        <div class="collab-list">
+          ${a.collaborates.map(c=>`<div class="collab-item"><div class="collab-dot" style="background:${c.color}"></div>${c.name}</div>`).join('')}
+        </div>
+      </div>
+      <div class="detail-col">
+        <div class="detail-col-title">Tools &amp; capabilities</div>
+        <div class="tool-list">
+          ${a.tools.map(t=>`<span class="tool-tag">${t}</span>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+  setTimeout(() => panel.scrollIntoView({behavior:'smooth',block:'nearest'}), 50);
+}
+
+buildGrid();
+</script>
+</body>
+</html>
